@@ -44,9 +44,10 @@
             android:value="high_priority_channel" />
         
         <!-- FCM default notification icon -->
+        <!-- Must be a white/transparent icon in drawable folder -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@mipmap/ic_launcher" />
+            android:resource="@drawable/ic_notification" />
         
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
