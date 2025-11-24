@@ -8,7 +8,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:part_time_pal_2/config/di/injection.dart';
 import 'package:part_time_pal_2/core/utils/distance_calculator.dart';
 import 'package:part_time_pal_2/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:part_time_pal_2/features/auth/presentation/bloc/auth_event.dart';
 import 'package:part_time_pal_2/features/auth/presentation/bloc/auth_state.dart';
 import 'package:part_time_pal_2/features/jobs/domain/entities/job_entity.dart';
 import 'package:part_time_pal_2/features/jobs/domain/usecases/get_nearby_jobs_usecase.dart';
@@ -148,14 +147,14 @@ class _HomePageState extends State<HomePage>
           setState(() {
             _userLocation = location;
           });
-          
+
           // Reverse geocode to get address for display
           try {
             final placemarks = await placemarkFromCoordinates(
               location.latitude,
               location.longitude,
             );
-            
+
             if (placemarks.isNotEmpty && mounted) {
               final place = placemarks.first;
               final addressParts = <String>[];
@@ -171,11 +170,11 @@ class _HomePageState extends State<HomePage>
               if (place.country != null && place.country!.isNotEmpty) {
                 addressParts.add(place.country!);
               }
-              
+
               final address = addressParts.isEmpty
                   ? '${location.latitude.toStringAsFixed(4)}, ${location.longitude.toStringAsFixed(4)}'
                   : addressParts.join(', ');
-              
+
               if (mounted) {
                 setState(() {
                   _locationController.text = address;
@@ -196,7 +195,7 @@ class _HomePageState extends State<HomePage>
               });
             }
           }
-          
+
           // Load data after location is set
           if (mounted) {
             _loadData();
@@ -225,44 +224,42 @@ class _HomePageState extends State<HomePage>
           permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
         if (mounted) {
-          showEnableLocationSheet(
-            context,
-            serviceEnabled,
-            permission,
-            () {
-              if (mounted) {
-                getCurrentLocation(
-                  context: context,
-                  locationController: _locationController,
-                  onLocationFetched: (lat, lng) async {
-                    if (mounted) {
-                      final location = LocationEntity(
-                        latitude: lat,
-                        longitude: lng,
-                        timestamp: DateTime.now(),
+          showEnableLocationSheet(context, serviceEnabled, permission, () {
+            if (mounted) {
+              getCurrentLocation(
+                context: context,
+                locationController: _locationController,
+                onLocationFetched: (lat, lng) async {
+                  if (mounted) {
+                    final location = LocationEntity(
+                      latitude: lat,
+                      longitude: lng,
+                      timestamp: DateTime.now(),
+                    );
+                    setState(() {
+                      _userLocation = location;
+                    });
+
+                    // Save location to Firestore to persist across tab switches
+                    final authState = context.read<AuthBloc>().state;
+                    if (authState is Authenticated) {
+                      await _saveUserLocationUseCase(
+                        authState.user.id,
+                        location,
                       );
-                      setState(() {
-                        _userLocation = location;
-                      });
-                      
-                      // Save location to Firestore to persist across tab switches
-                      final authState = context.read<AuthBloc>().state;
-                      if (authState is Authenticated) {
-                        await _saveUserLocationUseCase(authState.user.id, location);
-                      }
-                      
-                      _loadData();
                     }
-                  },
-                  onLoadingChanged: (loading) {
-                    if (mounted) {
-                      setState(() => _isLoadingLocation = loading);
-                    }
-                  },
-                );
-              }
-            },
-          );
+
+                    _loadData();
+                  }
+                },
+                onLoadingChanged: (loading) {
+                  if (mounted) {
+                    setState(() => _isLoadingLocation = loading);
+                  }
+                },
+              );
+            }
+          });
         }
       } else {
         if (mounted) {
@@ -314,7 +311,10 @@ class _HomePageState extends State<HomePage>
     if (_selectedTab == 0) {
       // Load jobs
       setState(() => _isLoadingJobs = true);
-      final result = await _getNearbyJobsUseCase(_userLocation!, radiusKm: 10.0);
+      final result = await _getNearbyJobsUseCase(
+        _userLocation!,
+        radiusKm: 10.0,
+      );
       result.fold(
         (failure) {
           if (mounted) {
@@ -342,7 +342,10 @@ class _HomePageState extends State<HomePage>
     } else {
       // Load talents
       setState(() => _isLoadingTalents = true);
-      final result = await _getNearbyTalentsUseCase(_userLocation!, radiusKm: 10.0);
+      final result = await _getNearbyTalentsUseCase(
+        _userLocation!,
+        radiusKm: 10.0,
+      );
       result.fold(
         (failure) {
           if (mounted) {
@@ -408,7 +411,7 @@ class _HomePageState extends State<HomePage>
 
           final theme = Theme.of(context);
           final colorScheme = theme.colorScheme;
-          
+
           return Scaffold(
             resizeToAvoidBottomInset: false,
             backgroundColor: colorScheme.surface,
@@ -436,17 +439,19 @@ class _HomePageState extends State<HomePage>
                                         style: TextStyle(
                                           fontSize: 28,
                                           fontWeight: FontWeight.bold,
-                                          fontFamily: GoogleFonts.poppins().fontFamily,
+                                          fontFamily:
+                                              GoogleFonts.poppins().fontFamily,
                                           color: colorScheme.onSurface,
                                         ),
                                       ),
                                     ),
                                     IconButton(
-                                      icon: Icon(Icons.logout, color: colorScheme.onSurface),
+                                      icon: Icon(
+                                        Icons.notifications_outlined,
+                                        color: colorScheme.onSurface,
+                                      ),
                                       onPressed: () {
-                                        context
-                                            .read<AuthBloc>()
-                                            .add(const SignOutRequested());
+                                        context.push('/notifications');
                                       },
                                     ),
                                   ],
@@ -460,7 +465,9 @@ class _HomePageState extends State<HomePage>
                                 child: GestureDetector(
                                   onTap: () async {
                                     if (!_isLoadingLocation) {
-                                      final result = await context.push('/location-picker');
+                                      final result = await context.push(
+                                        '/location-picker',
+                                      );
                                       // If location was saved successfully, reload it
                                       if (result == true) {
                                         _loadUserLocationAndData();
@@ -492,9 +499,11 @@ class _HomePageState extends State<HomePage>
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
                                                   fontSize: 16,
-                                                  color: colorScheme.onSurfaceVariant,
+                                                  color: colorScheme
+                                                      .onSurfaceVariant,
                                                   fontFamily:
-                                                      GoogleFonts.poppins().fontFamily,
+                                                      GoogleFonts.poppins()
+                                                          .fontFamily,
                                                 ),
                                               ),
                                             ),
@@ -532,7 +541,8 @@ class _HomePageState extends State<HomePage>
                         ),
                         child: TextField(
                           controller: _searchController,
-                          onChanged: (_) => setState(() {}), // Trigger rebuild for filtering
+                          onChanged: (_) =>
+                              setState(() {}), // Trigger rebuild for filtering
                           style: TextStyle(color: colorScheme.onSurface),
                           decoration: InputDecoration(
                             hintText: _selectedTab == 0
@@ -540,12 +550,20 @@ class _HomePageState extends State<HomePage>
                                 : 'Search talents...',
                             hintStyle: TextStyle(
                               fontFamily: GoogleFonts.poppins().fontFamily,
-                              color: colorScheme.onSurfaceVariant.withOpacity(0.6),
+                              color: colorScheme.onSurfaceVariant.withOpacity(
+                                0.6,
+                              ),
                             ),
-                            prefixIcon: Icon(Icons.search, color: colorScheme.primary),
+                            prefixIcon: Icon(
+                              Icons.search,
+                              color: colorScheme.primary,
+                            ),
                             suffixIcon: _searchController.text.isNotEmpty
                                 ? IconButton(
-                                    icon: Icon(Icons.clear, color: colorScheme.onSurfaceVariant),
+                                    icon: Icon(
+                                      Icons.clear,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
                                     onPressed: () {
                                       setState(() {
                                         _searchController.clear();
@@ -554,8 +572,9 @@ class _HomePageState extends State<HomePage>
                                   )
                                 : null,
                             border: InputBorder.none,
-                            contentPadding:
-                                const EdgeInsets.symmetric(vertical: 16),
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 16,
+                            ),
                           ),
                         ),
                       ),
@@ -606,8 +625,8 @@ class _HomePageState extends State<HomePage>
                               },
                             )
                           : _selectedTab == 0
-                              ? _buildJobsList()
-                              : _buildTalentsList(),
+                          ? _buildJobsList()
+                          : _buildTalentsList(),
                     ),
                   ),
                 ],
@@ -654,7 +673,7 @@ class _HomePageState extends State<HomePage>
     if (searchQuery.isEmpty) {
       return _jobs;
     }
-    
+
     return _jobs.where((job) {
       return job.title.toLowerCase().contains(searchQuery) ||
           job.description.toLowerCase().contains(searchQuery) ||
@@ -667,7 +686,7 @@ class _HomePageState extends State<HomePage>
     if (searchQuery.isEmpty) {
       return _talents;
     }
-    
+
     return _talents.where((talent) {
       return talent.category.toLowerCase().contains(searchQuery) ||
           talent.subCategory.toLowerCase().contains(searchQuery) ||
@@ -684,17 +703,13 @@ class _HomePageState extends State<HomePage>
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    
+
     if (_jobs.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.work_off,
-              size: 64,
-              color: colorScheme.onSurfaceVariant,
-            ),
+            Icon(Icons.work_off, size: 64, color: colorScheme.onSurfaceVariant),
             const SizedBox(height: 16),
             Text(
               'No jobs found nearby',
@@ -749,10 +764,7 @@ class _HomePageState extends State<HomePage>
       itemCount: filteredJobs.length,
       itemBuilder: (context, index) {
         final job = filteredJobs[index];
-        return JobCard(
-          job: job,
-          userLocation: _userLocation!,
-        );
+        return JobCard(job: job, userLocation: _userLocation!);
       },
     );
   }
@@ -766,7 +778,7 @@ class _HomePageState extends State<HomePage>
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    
+
     if (_talents.isEmpty) {
       return Center(
         child: Column(

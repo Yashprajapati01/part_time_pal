@@ -30,15 +30,12 @@ class _BottomNavBarState extends State<BottomNavBar> {
         context.go('/home');
         break;
       case 1:
-        context.go('/activity-center');
+        context.go('/dashboard');
         break;
       case 2:
-        context.go('/notifications');
-        break;
-      case 3:
         context.go('/profile');
         break;
-      case 4:
+      case 3:
         context.go('/chat');
         break;
     }
@@ -49,19 +46,19 @@ class _BottomNavBarState extends State<BottomNavBar> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final screenWidth = MediaQuery.of(context).size.width;
-    
+
     // Use shorter labels on small screens
     final isSmallScreen = screenWidth < 360;
     final labels = isSmallScreen
-        ? ['Home', 'Activity', 'Alerts', 'Profile', 'Chat']
-        : ['Home', 'Activity', 'Notifications', 'Profile', 'Chat'];
+        ? ['Home', 'Dashboard', 'Profile', 'Chat']
+        : ['Home', 'Dashboard', 'Profile', 'Chat'];
 
     return Container(
       decoration: BoxDecoration(
         color: colorScheme.surface,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),
@@ -85,30 +82,23 @@ class _BottomNavBarState extends State<BottomNavBar> {
                 isSmallScreen: isSmallScreen,
               ),
               _buildNavItem(
-                icon: Icons.list_alt_rounded,
+                icon: Icons.dashboard_rounded,
                 label: labels[1],
                 index: 1,
                 colorScheme: colorScheme,
                 isSmallScreen: isSmallScreen,
               ),
               _buildNavItem(
-                icon: Icons.notifications_rounded,
+                icon: Icons.person_rounded,
                 label: labels[2],
                 index: 2,
                 colorScheme: colorScheme,
                 isSmallScreen: isSmallScreen,
               ),
               _buildNavItem(
-                icon: Icons.person_rounded,
+                icon: Icons.chat_bubble_rounded,
                 label: labels[3],
                 index: 3,
-                colorScheme: colorScheme,
-                isSmallScreen: isSmallScreen,
-              ),
-              _buildNavItem(
-                icon: Icons.chat_bubble_rounded,
-                label: labels[4],
-                index: 4,
                 colorScheme: colorScheme,
                 isSmallScreen: isSmallScreen,
               ),
@@ -140,7 +130,9 @@ class _BottomNavBarState extends State<BottomNavBar> {
           children: [
             Icon(
               icon,
-              color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
+              color: isSelected
+                  ? colorScheme.primary
+                  : colorScheme.onSurfaceVariant,
               size: iconSize,
             ),
             SizedBox(height: isSmallScreen ? 2 : 4),
@@ -154,7 +146,9 @@ class _BottomNavBarState extends State<BottomNavBar> {
                 style: TextStyle(
                   fontSize: fontSize,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                  color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                  color: isSelected
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
                   fontFamily: GoogleFonts.poppins().fontFamily,
                   height: 1.0,
                 ),
@@ -166,4 +160,3 @@ class _BottomNavBarState extends State<BottomNavBar> {
     );
   }
 }
-

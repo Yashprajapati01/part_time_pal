@@ -104,7 +104,9 @@ class _ActivityCenterPageState extends State<ActivityCenterPage>
                   indicatorColor: colorScheme.onPrimary,
                   indicatorWeight: 3,
                   labelColor: colorScheme.onPrimary,
-                  unselectedLabelColor: colorScheme.onPrimary.withOpacity(0.7),
+                  unselectedLabelColor: colorScheme.onPrimary.withValues(
+                    alpha: 0.7,
+                  ),
                   labelStyle: TextStyle(
                     fontFamily: GoogleFonts.poppins().fontFamily,
                     fontWeight: FontWeight.w600,
@@ -117,7 +119,10 @@ class _ActivityCenterPageState extends State<ActivityCenterPage>
                   ),
                   tabs: const [
                     Tab(icon: Icon(Icons.work_outline), text: 'Applied Jobs'),
-                    Tab(icon: Icon(Icons.person_search_outlined), text: 'Hirers'),
+                    Tab(
+                      icon: Icon(Icons.person_search_outlined),
+                      text: 'Hirers',
+                    ),
                     Tab(icon: Icon(Icons.people_outline), text: 'Applicants'),
                     Tab(icon: Icon(Icons.handshake_outlined), text: 'My Hires'),
                   ],

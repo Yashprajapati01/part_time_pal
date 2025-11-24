@@ -9,7 +9,7 @@ class NotificationsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -19,8 +19,8 @@ class NotificationsPage extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: colorScheme.primary,
-        foregroundColor: colorScheme.onPrimary,
+        backgroundColor: colorScheme.surface,
+        elevation: 0,
       ),
       body: Center(
         child: Column(
@@ -56,4 +56,3 @@ class NotificationsPage extends StatelessWidget {
     );
   }
 }
-

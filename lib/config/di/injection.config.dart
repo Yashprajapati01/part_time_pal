@@ -12,11 +12,19 @@
 import 'package:cloud_firestore/cloud_firestore.dart' as _i974;
 import 'package:firebase_auth/firebase_auth.dart' as _i59;
 import 'package:firebase_messaging/firebase_messaging.dart' as _i892;
+import 'package:firebase_storage/firebase_storage.dart' as _i457;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     as _i163;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:http/http.dart' as _i519;
 import 'package:injectable/injectable.dart' as _i526;
+import 'package:local_auth/local_auth.dart' as _i152;
+import 'package:part_time_pal_2/core/di/core_module.dart' as _i145;
+import 'package:part_time_pal_2/core/services/biometric_auth_service.dart'
+    as _i45;
+import 'package:part_time_pal_2/core/services/secure_storage_service.dart'
+    as _i442;
 import 'package:part_time_pal_2/features/activity/data/datasources/activity_remote_data_source.dart'
     as _i858;
 import 'package:part_time_pal_2/features/activity/data/repositories/activity_repository_impl.dart'
@@ -67,6 +75,22 @@ import 'package:part_time_pal_2/features/chat/domain/usecases/send_message_useca
     as _i925;
 import 'package:part_time_pal_2/features/chat/presentation/bloc/chat_bloc.dart'
     as _i84;
+import 'package:part_time_pal_2/features/dashboard/data/datasources/dashboard_remote_datasource.dart'
+    as _i140;
+import 'package:part_time_pal_2/features/dashboard/di/dashboard_module.dart'
+    as _i404;
+import 'package:part_time_pal_2/features/dashboard/domain/repositories/dashboard_repository.dart'
+    as _i577;
+import 'package:part_time_pal_2/features/dashboard/domain/usecases/get_dashboard_data_usecase.dart'
+    as _i666;
+import 'package:part_time_pal_2/features/dashboard/domain/usecases/save_job_usecase.dart'
+    as _i964;
+import 'package:part_time_pal_2/features/dashboard/domain/usecases/toggle_earnings_visibility_usecase.dart'
+    as _i281;
+import 'package:part_time_pal_2/features/dashboard/domain/usecases/verify_pin_usecase.dart'
+    as _i474;
+import 'package:part_time_pal_2/features/dashboard/presentation/cubit/dashboard_cubit.dart'
+    as _i665;
 import 'package:part_time_pal_2/features/jobs/data/datasources/job_remote_data_source.dart'
     as _i980;
 import 'package:part_time_pal_2/features/jobs/data/repositories/job_repository_impl.dart'
@@ -125,6 +149,22 @@ import 'package:part_time_pal_2/features/notifications/domain/usecases/send_hire
     as _i219;
 import 'package:part_time_pal_2/features/notifications/presentation/bloc/notification_bloc.dart'
     as _i983;
+import 'package:part_time_pal_2/features/profile/data/datasources/profile_remote_data_source.dart'
+    as _i664;
+import 'package:part_time_pal_2/features/profile/data/repositories/profile_repository_impl.dart'
+    as _i86;
+import 'package:part_time_pal_2/features/profile/domain/repositories/profile_repository.dart'
+    as _i363;
+import 'package:part_time_pal_2/features/profile/domain/usecases/get_profile_usecase.dart'
+    as _i849;
+import 'package:part_time_pal_2/features/profile/domain/usecases/toggle_role_usecase.dart'
+    as _i139;
+import 'package:part_time_pal_2/features/profile/domain/usecases/update_profile_usecase.dart'
+    as _i388;
+import 'package:part_time_pal_2/features/profile/domain/usecases/upload_portfolio_image_usecase.dart'
+    as _i448;
+import 'package:part_time_pal_2/features/profile/presentation/bloc/profile_bloc.dart'
+    as _i734;
 import 'package:part_time_pal_2/features/talent/data/datasources/talent_remote_data_source.dart'
     as _i488;
 import 'package:part_time_pal_2/features/talent/data/repositories/talent_repository_impl.dart'
@@ -157,13 +197,24 @@ extension GetItInjectableX on _i174.GetIt {
     _i526.EnvironmentFilter? environmentFilter,
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
+    final coreModule = _$CoreModule();
     final notificationModule = _$NotificationModule();
+    final dashboardModule = _$DashboardModule();
+    gh.lazySingleton<_i558.FlutterSecureStorage>(
+      () => coreModule.provideSecureStorage(),
+    );
+    gh.lazySingleton<_i152.LocalAuthentication>(
+      () => coreModule.provideLocalAuthentication(),
+    );
     gh.lazySingleton<_i59.FirebaseAuth>(() => notificationModule.firebaseAuth);
     gh.lazySingleton<_i974.FirebaseFirestore>(
       () => notificationModule.firestore,
     );
     gh.lazySingleton<_i892.FirebaseMessaging>(
       () => notificationModule.firebaseMessaging,
+    );
+    gh.lazySingleton<_i457.FirebaseStorage>(
+      () => notificationModule.firebaseStorage,
     );
     gh.lazySingleton<_i519.Client>(() => notificationModule.httpClient);
     gh.lazySingleton<_i163.FlutterLocalNotificationsPlugin>(
@@ -174,6 +225,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i858.ActivityRemoteDataSource>(
       () => _i858.ActivityRemoteDataSource(gh<_i974.FirebaseFirestore>()),
+    );
+    gh.lazySingleton<_i140.DashboardRemoteDataSource>(
+      () => dashboardModule.dashboardRemoteDataSource(
+        gh<_i974.FirebaseFirestore>(),
+      ),
     );
     gh.lazySingleton<_i812.ChatRemoteDataSource>(
       () => _i812.ChatRemoteDataSourceImpl(gh<_i974.FirebaseFirestore>()),
@@ -191,6 +247,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i370.TalentRepository>(
       () => _i902.TalentRepositoryImpl(gh<_i488.TalentRemoteDataSource>()),
     );
+    gh.lazySingleton<_i45.BiometricAuthService>(
+      () => _i45.BiometricAuthService(gh<_i152.LocalAuthentication>()),
+    );
     gh.lazySingleton<_i621.ActivityRepository>(
       () => _i775.ActivityRepositoryImpl(gh<_i858.ActivityRemoteDataSource>()),
     );
@@ -203,6 +262,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i727.LocationRemoteDataSource>(
       () => _i727.LocationRemoteDataSourceImpl(gh<_i974.FirebaseFirestore>()),
     );
+    gh.lazySingleton<_i577.DashboardRepository>(
+      () => dashboardModule.dashboardRepository(
+        gh<_i140.DashboardRemoteDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i1011.NotificationApiService>(
       () => _i1011.NotificationApiService(gh<_i519.Client>()),
     );
@@ -214,6 +278,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i817.GetUserChatsUseCase>(
       () => _i817.GetUserChatsUseCase(gh<_i879.ChatRepository>()),
+    );
+    gh.lazySingleton<_i442.SecureStorageService>(
+      () => _i442.SecureStorageService(gh<_i558.FlutterSecureStorage>()),
     );
     gh.lazySingleton<_i504.AddTalentUseCase>(
       () => _i504.AddTalentUseCase(gh<_i370.TalentRepository>()),
@@ -242,8 +309,23 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i974.FirebaseFirestore>(),
       ),
     );
+    gh.lazySingleton<_i664.ProfileRemoteDataSource>(
+      () => _i664.ProfileRemoteDataSourceImpl(
+        gh<_i974.FirebaseFirestore>(),
+        gh<_i457.FirebaseStorage>(),
+      ),
+    );
     gh.lazySingleton<_i1027.JobRepository>(
       () => _i448.JobRepositoryImpl(gh<_i980.JobRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i363.ProfileRepository>(
+      () => _i86.ProfileRepositoryImpl(gh<_i664.ProfileRemoteDataSource>()),
+    );
+    gh.factory<_i474.VerifyPinUseCase>(
+      () => _i474.VerifyPinUseCase(
+        gh<_i577.DashboardRepository>(),
+        gh<_i442.SecureStorageService>(),
+      ),
     );
     gh.lazySingleton<_i643.GetApplicantsUseCase>(
       () => _i643.GetApplicantsUseCase(gh<_i621.ActivityRepository>()),
@@ -256,6 +338,17 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i634.GetMyHiresUseCase>(
       () => _i634.GetMyHiresUseCase(gh<_i621.ActivityRepository>()),
+    );
+    gh.factory<_i666.GetDashboardDataUseCase>(
+      () => _i666.GetDashboardDataUseCase(gh<_i577.DashboardRepository>()),
+    );
+    gh.factory<_i964.SaveJobUseCase>(
+      () => _i964.SaveJobUseCase(gh<_i577.DashboardRepository>()),
+    );
+    gh.factory<_i281.ToggleEarningsVisibilityUseCase>(
+      () => _i281.ToggleEarningsVisibilityUseCase(
+        gh<_i577.DashboardRepository>(),
+      ),
     );
     gh.lazySingleton<_i957.LocationRepository>(
       () => _i209.LocationRepositoryImpl(
@@ -310,6 +403,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i775.FcmService>(),
       ),
     );
+    gh.factory<_i849.GetProfileUseCase>(
+      () => _i849.GetProfileUseCase(gh<_i363.ProfileRepository>()),
+    );
+    gh.factory<_i139.ToggleRoleUseCase>(
+      () => _i139.ToggleRoleUseCase(gh<_i363.ProfileRepository>()),
+    );
+    gh.factory<_i388.UpdateProfileUseCase>(
+      () => _i388.UpdateProfileUseCase(gh<_i363.ProfileRepository>()),
+    );
+    gh.factory<_i448.UploadPortfolioImageUseCase>(
+      () => _i448.UploadPortfolioImageUseCase(gh<_i363.ProfileRepository>()),
+    );
     gh.lazySingleton<_i180.InitializeFcmUseCase>(
       () => _i180.InitializeFcmUseCase(gh<_i661.NotificationRepository>()),
     );
@@ -328,6 +433,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i219.SendHireNotificationUseCase>(
       () =>
           _i219.SendHireNotificationUseCase(gh<_i661.NotificationRepository>()),
+    );
+    gh.factory<_i734.ProfileBloc>(
+      () => _i734.ProfileBloc(
+        getProfileUseCase: gh<_i849.GetProfileUseCase>(),
+        updateProfileUseCase: gh<_i388.UpdateProfileUseCase>(),
+        uploadPortfolioImageUseCase: gh<_i448.UploadPortfolioImageUseCase>(),
+        toggleRoleUseCase: gh<_i139.ToggleRoleUseCase>(),
+      ),
     );
     gh.lazySingleton<_i877.ApplyToJobUseCase>(
       () => _i877.ApplyToJobUseCase(
@@ -363,6 +476,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i210.SignOutUseCase>(),
         gh<_i490.ListenAuthStateUseCase>(),
         gh<_i627.SendPasswordResetUseCase>(),
+      ),
+    );
+    gh.factory<_i665.DashboardCubit>(
+      () => _i665.DashboardCubit(
+        gh<_i666.GetDashboardDataUseCase>(),
+        gh<_i964.SaveJobUseCase>(),
       ),
     );
     gh.factory<_i352.LocationBloc>(
@@ -412,4 +531,8 @@ extension GetItInjectableX on _i174.GetIt {
   }
 }
 
+class _$CoreModule extends _i145.CoreModule {}
+
 class _$NotificationModule extends _i872.NotificationModule {}
+
+class _$DashboardModule extends _i404.DashboardModule {}

@@ -54,7 +54,7 @@ class _ChatListPageState extends State<ChatListPage> {
         final name = data?['name'] as String?;
         final email = data?['email'] as String?;
         final displayName = name ?? (email?.split('@')[0] ?? 'Unknown User');
-        
+
         if (mounted) {
           setState(() {
             _userNames[userId] = displayName;
@@ -117,8 +117,7 @@ class _ChatListPageState extends State<ChatListPage> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: colorScheme.primary,
-        foregroundColor: colorScheme.onPrimary,
+        backgroundColor: colorScheme.surface,
         elevation: 0,
       ),
       body: BlocConsumer<ChatBloc, ChatState>(
@@ -232,7 +231,8 @@ class _ChatListPageState extends State<ChatListPage> {
                                   style: TextStyle(
                                     fontWeight: FontWeight.w600,
                                     fontSize: 16,
-                                    fontFamily: GoogleFonts.poppins().fontFamily,
+                                    fontFamily:
+                                        GoogleFonts.poppins().fontFamily,
                                     color: colorScheme.onSurface,
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -255,7 +255,8 @@ class _ChatListPageState extends State<ChatListPage> {
                                       fontSize: 11,
                                       color: colorScheme.onPrimaryContainer,
                                       fontWeight: FontWeight.w600,
-                                      fontFamily: GoogleFonts.poppins().fontFamily,
+                                      fontFamily:
+                                          GoogleFonts.poppins().fontFamily,
                                     ),
                                   ),
                                 )
@@ -275,7 +276,8 @@ class _ChatListPageState extends State<ChatListPage> {
                                       fontSize: 11,
                                       color: colorScheme.onSecondaryContainer,
                                       fontWeight: FontWeight.w600,
-                                      fontFamily: GoogleFonts.poppins().fontFamily,
+                                      fontFamily:
+                                          GoogleFonts.poppins().fontFamily,
                                     ),
                                   ),
                                 ),
@@ -299,7 +301,9 @@ class _ChatListPageState extends State<ChatListPage> {
                           trailing: Text(
                             _formatTimestamp(chat.lastTimestamp),
                             style: TextStyle(
-                              color: colorScheme.onSurfaceVariant.withOpacity(0.7),
+                              color: colorScheme.onSurfaceVariant.withOpacity(
+                                0.7,
+                              ),
                               fontSize: 12,
                               fontFamily: GoogleFonts.poppins().fontFamily,
                             ),
@@ -319,7 +323,7 @@ class _ChatListPageState extends State<ChatListPage> {
           return const Center(child: Text('Unable to load chats'));
         },
       ),
-      bottomNavigationBar: const BottomNavBar(currentIndex: 4),
+      bottomNavigationBar: const BottomNavBar(currentIndex: 3),
     );
   }
 }

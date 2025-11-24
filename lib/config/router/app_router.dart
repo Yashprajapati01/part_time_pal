@@ -23,7 +23,10 @@ import 'package:part_time_pal_2/features/talent/presentation/pages/edit_talent_p
 import 'package:part_time_pal_2/features/talent/presentation/pages/nearby_talents_page.dart';
 import 'package:part_time_pal_2/features/talent/presentation/pages/talent_details_page.dart';
 import 'package:part_time_pal_2/features/notifications/presentation/pages/notifications_page.dart';
+import 'package:part_time_pal_2/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:part_time_pal_2/features/profile/presentation/pages/profile_page.dart';
+import 'package:part_time_pal_2/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 final router = GoRouter(
   initialLocation: '/',
@@ -36,6 +39,15 @@ final router = GoRouter(
       builder: (context, state) => const ForgotPasswordPage(),
     ),
     GoRoute(path: '/home', builder: (context, state) => const HomePage()),
+
+    // Dashboard route
+    GoRoute(
+      path: '/dashboard',
+      builder: (context, state) {
+        final userId = FirebaseAuth.instance.currentUser?.uid ?? '';
+        return DashboardScreen(userId: userId);
+      },
+    ),
 
     // Location routes
     GoRoute(
@@ -79,6 +91,13 @@ final router = GoRouter(
     GoRoute(
       path: '/jobs/create',
       builder: (context, state) => const JobCreationPage(),
+    ),
+    GoRoute(
+      path: '/job/:id',
+      builder: (context, state) {
+        final jobId = state.pathParameters['id']!;
+        return JobDetailsPage(jobId: jobId);
+      },
     ),
     GoRoute(
       path: '/jobs/:id',
@@ -139,7 +158,10 @@ final router = GoRouter(
     // Profile route
     GoRoute(
       path: '/profile',
-      builder: (context, state) => const ProfilePage(),
+      builder: (context, state) => BlocProvider(
+        create: (context) => getIt<ProfileBloc>(),
+        child: const ProfilePage(),
+      ),
     ),
   ],
 );
